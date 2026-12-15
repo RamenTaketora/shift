@@ -52,7 +52,8 @@ function start(CFG){
     {code:'B#',show:'B#',label:'B#',time:'15〜19時',band:'eve'},
     {code:'C',show:'C',label:'C',time:'19〜4時',band:'night'},
     {code:'C#',show:'C#',label:'C#',time:'19〜24時',band:'night'},
-    {code:'D',show:'D',label:'D',time:'24〜4時',band:'late'}
+    {code:'D',show:'D',label:'D',time:'24〜4時',band:'late'},
+    {code:'UNPAN',show:'運搬',short:'運搬',label:'運搬',time:'日にちだけ',full:'ストック運搬・時間は問いません',band:'haul'}
   ];
   var ORDER=SHIFTS.map(function(s){return s.code;});
   var BY={}; SHIFTS.forEach(function(s){BY[s.code]=s;});
@@ -113,9 +114,13 @@ function start(CFG){
       if(s.code==='ERASE'){state.erase=!state.erase;}
       else{
         if(state.erase){state.erase=false; state.brush=[s.code];}
-        else if(s.code==='ALL'){state.brush=(state.brush.length===1&&state.brush[0]==='ALL')?[]:['ALL'];}
+        else if(s.code==='ALL'){
+          // 「全」は店の時間帯ぜんぶ。運搬は別なので、そのまま残す
+          var haul=state.brush.indexOf('UNPAN')>=0?['UNPAN']:[];
+          state.brush=sorted((state.brush.indexOf('ALL')>=0?[]:['ALL']).concat(haul));
+        }
         else{
-          var cur=state.brush.filter(function(c){return c!=='ALL';});
+          var cur=state.brush.filter(function(c){return s.code==='UNPAN'||c!=='ALL';});
           var i=cur.indexOf(s.code);
           if(i>=0) cur.splice(i,1); else cur.push(s.code);
           state.brush=sorted(cur);

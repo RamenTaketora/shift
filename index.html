@@ -13,9 +13,9 @@
 <style>
 /* スマホで片手で入れる1列の画面。時間帯を選んで、カレンダーを押す。色は時間帯（昼・夕・夜・深夜）を表す。 */
 :root{--bg:#f2f4f1;--surface:#fff;--ink:#1c2422;--muted:#5d6966;--line:#d5dad5;--accent:#24456b;--on-accent:#fff;--warn-bg:#fff3c9;--warn-ink:#5a4300;--err:#b3261e;--ok-bg:#dff0e3;--ok-ink:#17472a;--sat:#1f5fae;--sun:#b3261e;
---day-bg:#fde7a0;--day-ink:#553f00;--eve-bg:#f9ceb2;--eve-ink:#6a2a06;--night-bg:#cad9f3;--night-ink:#1b3566;--late-bg:#dacef1;--late-ink:#3b2470;--mix-bg:#d7e3df;--mix-ink:#1c3b33;
+--day-bg:#fde7a0;--day-ink:#553f00;--eve-bg:#f9ceb2;--eve-ink:#6a2a06;--night-bg:#cad9f3;--night-ink:#1b3566;--late-bg:#dacef1;--late-ink:#3b2470;--haul-bg:#cfe8d5;--haul-ink:#1d4a2a;--mix-bg:#d7e3df;--mix-ink:#1c3b33;
 --f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141918;--surface:#1e2524;--ink:#e8ecea;--muted:#9ba7a3;--line:#343e3c;--accent:#8fb3e6;--on-accent:#0e1c30;--warn-bg:#4a3c0c;--warn-ink:#ffe9a6;--err:#ff8f85;--ok-bg:#1d3a27;--ok-ink:#c9efd3;--sat:#8ab4ff;--sun:#ff8f85;--day-bg:#5a480d;--day-ink:#ffe9a6;--eve-bg:#643016;--eve-ink:#ffd2b8;--night-bg:#233a66;--night-ink:#cfe0ff;--late-bg:#3d2c68;--late-ink:#e2d6ff;--mix-bg:#2a403b;--mix-ink:#d3ebe4}}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141918;--surface:#1e2524;--ink:#e8ecea;--muted:#9ba7a3;--line:#343e3c;--accent:#8fb3e6;--on-accent:#0e1c30;--warn-bg:#4a3c0c;--warn-ink:#ffe9a6;--err:#ff8f85;--ok-bg:#1d3a27;--ok-ink:#c9efd3;--sat:#8ab4ff;--sun:#ff8f85;--day-bg:#5a480d;--day-ink:#ffe9a6;--eve-bg:#643016;--eve-ink:#ffd2b8;--night-bg:#233a66;--night-ink:#cfe0ff;--late-bg:#3d2c68;--late-ink:#e2d6ff;--haul-bg:#234a30;--haul-ink:#cdefd6;--mix-bg:#2a403b;--mix-ink:#d3ebe4}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -74,6 +74,7 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 .b-eve{background:var(--eve-bg);color:var(--eve-ink)}
 .b-night{background:var(--night-bg);color:var(--night-ink)}
 .b-late{background:var(--late-bg);color:var(--late-ink)}
+.b-haul{background:var(--haul-bg);color:var(--haul-ink)}
 .b-mix{background:var(--mix-bg);color:var(--mix-ink)}
 .b-erase{background:var(--bg);color:var(--ink);border:2px dashed var(--line)}
 .brush.b-all{background:var(--surface);color:var(--accent);border-color:var(--accent)}
@@ -116,6 +117,7 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 .day.b-eve{background:var(--eve-bg);color:var(--eve-ink)}
 .day.b-night{background:var(--night-bg);color:var(--night-ink)}
 .day.b-late{background:var(--late-bg);color:var(--late-ink)}
+.day.b-haul{background:var(--haul-bg);color:var(--haul-ink)}
 .day.b-mix{background:var(--mix-bg);color:var(--mix-ink)}
 .day.on .num{color:inherit}
 .day.off .code{color:var(--line);font-weight:500;font-size:13px}
@@ -189,6 +191,7 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 <section class="card" aria-labelledby="h-days">
   <h2 id="h-days"><span class="step">2</span>出られる日</h2>
   <p class="hint">① 出られる時間帯を押して選ぶ（いくつでも選べます。もう一度押すと外れます）　→　② カレンダーの日にちを押す。</p>
+  <p class="hint">ストック運搬の方は、「運搬」を押して、出られる日にちを選んでください（時間は問いません）。</p>
 
   <div class="brushbar">
     <div class="brushes" id="brushes" role="group" aria-label="入れる時間帯"></div>
