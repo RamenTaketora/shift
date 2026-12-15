@@ -1,0 +1,218 @@
+/* 麺屋武虎 シフト希望の入力ページ（GitHub Pages に置く版）
+ * このページは、見た目と動きだけ。回答は、下の API（Google Apps Script）へ送られ、非公開のスプレッドシートに入る。
+ * ここには、名前・回答・パスワードなどは置かない。 */
+(function(){
+'use strict';
+var API='https://script.google.com/macros/s/AKfycbynH1ktZEIvqPZaOXfI1zh62NhMLqaxNJd6_DnHVggEkJ5UuG7NaUyQAsv16qJcUrWmEg/exec';
+var KEY=(function(){var m=(location.hash||'').match(/[#&]k=([A-Za-z0-9_-]{1,64})/); return m?m[1]:'';})();
+var $=function(id){return document.getElementById(id);};
+
+/* API を呼ぶ。失敗のうち、利用者に見せてよい文は err.shown=true にする */
+function api(method,data){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=setTimeout(function(){ if(ctl) ctl.abort(); },30000);
+  var url=API+(method==='GET'?'?api=config'+(KEY?'&k='+encodeURIComponent(KEY):''):'');
+  var opt={method:method,redirect:'follow',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'};
+  if(ctl) opt.signal=ctl.signal;
+  if(method==='POST'){opt.headers={'Content-Type':'text/plain;charset=utf-8'}; opt.body=JSON.stringify(data);}
+  return fetch(url,opt).then(function(r){
+    if(!r.ok) throw new Error('http '+r.status);
+    return r.json();
+  }).then(function(j){
+    clearTimeout(timer);
+    if(!j||j.ok!==true){var e=new Error((j&&typeof j.error==='string')?j.error.slice(0,200):''); e.shown=!!(j&&j.error); throw e;}
+    return j;
+  },function(e){clearTimeout(timer); throw e;});
+}
+
+function boot(){
+  var msg=$('boot-msg'), retry=$('boot-retry');
+  msg.className='band load'; msg.textContent='読み込んでいます…'; retry.hidden=true;
+  api('GET').then(function(j){
+    $('boot').hidden=true; $('app').hidden=false; start(j.config);
+  },function(err){
+    msg.className='band fail';
+    msg.textContent=(err&&err.shown)?err.message:'ページを読み込めませんでした。電波のよい所で、もう一度お試しください。';
+    retry.hidden=false;
+  });
+}
+$('boot-retry').addEventListener('click',boot);
+
+function start(CFG){
+  var YEAR=CFG.year, MONTH=CFG.month;
+  var DAYS=new Date(YEAR,MONTH,0).getDate();
+  var HOL=CFG.holidays||{};
+  var WD=['日','月','火','水','木','金','土'];
+  var SHIFTS=[
+    {code:'ALL',show:'全',short:'全',label:'全時間帯',time:'いつでも',band:'all'},
+    {code:'A',show:'A',label:'A',time:'10〜19時',band:'day'},
+    {code:'A#',show:'A#',label:'A#',time:'11〜15時',band:'day'},
+    {code:'10-15',show:'10-15',short:'10-15',label:'10-15時',time:'与那原のみ',full:'10〜15時・与那原店のみ',band:'day'},
+    {code:'B',show:'B',label:'B',time:'15〜24時',band:'eve'},
+    {code:'B#',show:'B#',label:'B#',time:'15〜19時',band:'eve'},
+    {code:'C',show:'C',label:'C',time:'19〜4時',band:'night'},
+    {code:'C#',show:'C#',label:'C#',time:'19〜24時',band:'night'},
+    {code:'D',show:'D',label:'D',time:'24〜4時',band:'late'}
+  ];
+  var ORDER=SHIFTS.map(function(s){return s.code;});
+  var BY={}; SHIFTS.forEach(function(s){BY[s.code]=s;});
+  var STORES={both:'両店舗',awase:'泡瀬店のみ',yonabaru:'与那原店のみ'};
+  var MARK={both:'両',awase:'泡',yonabaru:'与'};
+  var state={base:'both',brush:['A'],erase:false,bstore:'base',days:{},wd:{},sending:false};
+  function wdOf(d){return new Date(YEAR,MONTH-1,d).getDay();}
+  function effStore(e){return e.store==='base'?state.base:e.store;}
+  function sorted(a){return ORDER.filter(function(c){return a.indexOf(c)>=0;});}
+  function same(a,b){return sorted(a).join('|')===sorted(b).join('|');}
+  function names(a){return sorted(a).map(function(c){return BY[c].label;}).join('・');}
+  function bandOf(a){var b=BY[a[0]].band; for(var i=1;i<a.length;i++){if(BY[a[i]].band!==b) return 'mix';} return b;}
+
+  // 見出し
+  $('title').textContent=YEAR+'年'+MONTH+'月のシフト希望';
+  document.title='麺屋武虎 シフト希望（'+YEAR+'年'+MONTH+'月）';
+  if(CFG.deadline){$('deadline').textContent='締切：'+CFG.deadline; $('deadline').hidden=false;}
+  if(CFG.mode!=='本番') $('band-test').hidden=false;
+  if(CFG.open===false||CFG.keyOk===false){$('band-closed').hidden=false; $('btn-send').disabled=true;}
+  if(CFG.keyOk===false) $('band-closed').textContent='このリンクからは送れません。Discordの募集のリンクから開き直してください。';
+  if(CFG.rules) $('rules-text').textContent=CFG.rules;
+  $('cnt-all').textContent='／'+DAYS+'日';
+  var hk=Object.keys(HOL).map(Number).sort(function(a,b){return a-b;});
+  $('cal-note').textContent=(hk.length?'祝日：'+hk.map(function(d){return d+'日（'+HOL[d]+'）';}).join('・')+'。':'')+'右上の小さな字は、基本とちがう店舗（泡＝泡瀬店のみ、与＝与那原店のみ、両＝両店舗）。';
+
+  // 時間帯（いくつでも選べる）
+  var brushes=$('brushes');
+  SHIFTS.concat([{code:'ERASE',label:'消す',time:'出勤不可',band:'erase'}]).forEach(function(s){
+    var b=document.createElement('button'); b.type='button'; b.className='brush b-'+s.band; b.dataset.code=s.code;
+    var t=document.createElement('b'); t.textContent=s.short||s.label; var sm=document.createElement('small'); sm.textContent=s.time;
+    b.appendChild(t); b.appendChild(sm);
+    b.setAttribute('aria-label',s.label+'（'+(s.full||s.time)+'）');
+    b.addEventListener('click',function(){
+      if(s.code==='ERASE'){state.erase=true;}
+      else{
+        if(state.erase){state.erase=false; state.brush=[s.code];}
+        else if(s.code==='ALL'){state.brush=['ALL'];}
+        else{
+          var cur=state.brush.filter(function(c){return c!=='ALL';});
+          var i=cur.indexOf(s.code);
+          if(i>=0){ if(cur.length>1) cur.splice(i,1); } else cur.push(s.code);
+          state.brush=sorted(cur);
+        }
+      }
+      renderBrush();
+    });
+    brushes.appendChild(b);
+  });
+  function renderBrush(){
+    Array.prototype.forEach.call(brushes.children,function(b){
+      var on=state.erase?(b.dataset.code==='ERASE'):(state.brush.indexOf(b.dataset.code)>=0);
+      b.setAttribute('aria-pressed',on?'true':'false');
+    });
+    var now=$('now'); now.textContent='';
+    var st=document.createElement('strong');
+    if(state.erase){st.textContent='消す（出勤不可に戻す）';}
+    else{
+      var store=state.bstore==='base'?STORES[state.base]+'（基本）':STORES[state.bstore];
+      st.textContent=names(state.brush)+'　'+store;
+    }
+    now.appendChild(document.createTextNode('いま入れるもの：')); now.appendChild(st);
+    $('f-bstore').disabled=state.erase;
+  }
+  $('f-bstore').addEventListener('change',function(e){state.bstore=e.target.value; renderBrush();});
+
+  // 基本の店舗
+  Array.prototype.forEach.call($('seg-base').children,function(b){
+    b.addEventListener('click',function(){state.base=b.dataset.base;
+      Array.prototype.forEach.call($('seg-base').children,function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+      renderBrush(); renderCal(); renderSum();});
+  });
+
+  // 曜日でまとめて
+  var wdchips=$('wdchips');
+  WD.forEach(function(w,i){var b=document.createElement('button'); b.type='button'; b.textContent=w; b.setAttribute('aria-pressed','false'); b.setAttribute('aria-label',w+'曜日');
+    b.addEventListener('click',function(){state.wd[i]=!state.wd[i]; b.setAttribute('aria-pressed',state.wd[i]?'true':'false');});
+    wdchips.appendChild(b);});
+  $('btn-wd').addEventListener('click',function(){
+    var any=false; for(var d=1;d<=DAYS;d++){ if(state.wd[wdOf(d)]){any=true; put(d,true);} }
+    if(any){touched(); renderCal(); renderSum();}
+  });
+
+  function put(d,bulk){
+    if(state.erase){delete state.days[d]; return;}
+    var cur=state.days[d];
+    if(!bulk && cur && same(cur.shifts,state.brush) && cur.store===state.bstore){delete state.days[d]; return;}
+    state.days[d]={shifts:state.brush.slice(),store:state.bstore};
+  }
+  function touched(){ $('result').hidden=true; $('e-send').textContent=''; }
+
+  // カレンダー
+  var cal=$('cal');
+  function renderCal(){
+    cal.textContent='';
+    var first=wdOf(1);
+    for(var i=0;i<first;i++){var bl=document.createElement('div'); bl.className='blank'; cal.appendChild(bl);}
+    for(var d=1;d<=DAYS;d++){(function(d){
+      var e=state.days[d], w=wdOf(d);
+      var b=document.createElement('button'); b.type='button'; b.dataset.d=d;
+      var cls='day'+(w===0?' sun':'')+(w===6?' sat':'')+(HOL[d]?' hol':'');
+      var num=document.createElement('span'); num.className='num'; num.textContent=d; b.appendChild(num);
+      var code=document.createElement('span'); code.className='code';
+      var label=MONTH+'月'+d+'日（'+WD[w]+'）'+(HOL[d]?HOL[d]+' ':'');
+      if(e){
+        var list=sorted(e.shifts);
+        var text=list.map(function(c){return BY[c].show;}).join(' ');
+        cls+=' on b-'+bandOf(list); code.textContent=text;
+        if(list.length>=3||text.length>6) code.className='code sm'; else if(text.length>2) code.className='code md';
+        var es=effStore(e); if(es!==state.base){var st=document.createElement('span'); st.className='st'; st.textContent=MARK[es]; b.appendChild(st);}
+        label+=names(list)+' '+STORES[es];
+      } else {cls+=' off'; code.textContent='–'; label+='出勤不可';}
+      b.className=cls; b.appendChild(code); b.setAttribute('aria-label',label);
+      b.addEventListener('click',function(){put(d,false); touched(); renderCal(); renderSum();
+        var again=cal.querySelector('[data-d="'+d+'"]'); if(again) again.focus({preventScroll:true});});
+      cal.appendChild(b);
+    })(d);}
+    $('cnt').textContent=Object.keys(state.days).length;
+  }
+  $('btn-clear').addEventListener('click',function(){state.days={}; touched(); renderCal(); renderSum();});
+
+  // 確かめ
+  function renderSum(){
+    var ul=$('sum'); ul.textContent='';
+    var keys=Object.keys(state.days).map(Number).sort(function(a,b){return a-b;});
+    $('sum-empty').hidden=keys.length>0;
+    keys.forEach(function(d){var e=state.days[d], list=sorted(e.shifts);
+      var li=document.createElement('li');
+      var a=document.createElement('span'); a.textContent=MONTH+'月'+d+'日（'+WD[wdOf(d)]+'）';
+      var b=document.createElement('b'); b.textContent=names(list);
+      var c=document.createElement('span'); c.className='s';
+      c.textContent=(list.length===1?(BY[list[0]].full||BY[list[0]].time)+'・':'')+STORES[effStore(e)];
+      li.appendChild(a); li.appendChild(b); li.appendChild(c); ul.appendChild(li);});
+  }
+
+  // 送る
+  function setSending(on){state.sending=on; var b=$('btn-send'); b.disabled=on||CFG.open===false||CFG.keyOk===false; b.textContent=on?'送っています…':'この内容で送る';}
+  $('btn-send').addEventListener('click',function(){
+    if(state.sending) return;
+    var name=$('f-name').value.trim(), mail=$('f-mail').value.trim();
+    $('e-name').textContent=''; $('e-mail').textContent=''; $('e-send').textContent='';
+    if(!name){$('e-name').textContent='フルネームを入れてください。'; $('e-send').textContent='フルネームが入っていません。上の「1 あなたのこと」に入れてください。'; $('f-name').focus(); return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){$('e-mail').textContent='メールアドレスを確かめてください。'; $('e-send').textContent='メールアドレスが正しく入っていません。上の「1 あなたのこと」を確かめてください。'; $('f-mail').focus(); return;}
+    var days={}; Object.keys(state.days).forEach(function(d){var e=state.days[d]; days[d]={shifts:sorted(e.shifts),store:effStore(e)};});
+    var payload={name:name,mail:mail,note:$('f-note').value,base:state.base,days:days,key:KEY};
+    setSending(true);
+    api('POST',payload).then(function(res){
+      setSending(false);
+      $('r-title').textContent=(res.mode==='本番')?'送信しました':'テストとして受け取りました';
+      $('r-head').textContent=name+' さん｜'+YEAR+'年'+MONTH+'月｜出られる日 '+res.days+'日'+(res.at?'｜受付 '+res.at:'');
+      var r=$('result'); r.hidden=false; r.focus({preventScroll:true}); r.scrollIntoView({behavior:'smooth',block:'center'});
+    },function(err){
+      setSending(false);
+      $('e-send').textContent='送れませんでした。'+((err&&err.shown)?err.message+' ':'')+'少し待って、もう一度「この内容で送る」を押してください。入れた内容は残っています。';
+    });
+  });
+  $('f-name').addEventListener('input',function(){$('e-name').textContent='';});
+  $('f-mail').addEventListener('input',function(){$('e-mail').textContent='';});
+
+  renderBrush(); renderCal(); renderSum();
+}
+
+boot();
+})();

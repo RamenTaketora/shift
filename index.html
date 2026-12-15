@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>麺屋武虎 シフト希望</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* スマホで片手で入れる1列の画面。時間帯を選んで、カレンダーを押す。色は時間帯（昼・夕・夜・深夜）を表す。 */
+:root{--bg:#f2f4f1;--surface:#fff;--ink:#1c2422;--muted:#5d6966;--line:#d5dad5;--accent:#24456b;--on-accent:#fff;--warn-bg:#fff3c9;--warn-ink:#5a4300;--err:#b3261e;--ok-bg:#dff0e3;--ok-ink:#17472a;--sat:#1f5fae;--sun:#b3261e;
+--day-bg:#fde7a0;--day-ink:#553f00;--eve-bg:#f9ceb2;--eve-ink:#6a2a06;--night-bg:#cad9f3;--night-ink:#1b3566;--late-bg:#dacef1;--late-ink:#3b2470;--mix-bg:#d7e3df;--mix-ink:#1c3b33;
+--f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141918;--surface:#1e2524;--ink:#e8ecea;--muted:#9ba7a3;--line:#343e3c;--accent:#8fb3e6;--on-accent:#0e1c30;--warn-bg:#4a3c0c;--warn-ink:#ffe9a6;--err:#ff8f85;--ok-bg:#1d3a27;--ok-ink:#c9efd3;--sat:#8ab4ff;--sun:#ff8f85;--day-bg:#5a480d;--day-ink:#ffe9a6;--eve-bg:#643016;--eve-ink:#ffd2b8;--night-bg:#233a66;--night-ink:#cfe0ff;--late-bg:#3d2c68;--late-ink:#e2d6ff;--mix-bg:#2a403b;--mix-ink:#d3ebe4}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;font-variant-numeric:tabular-nums}
+main{max-width:540px;margin:0 auto;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:17px;font-weight:700;display:flex;align-items:baseline;gap:8px}
+.card h2 .step{font-size:12px;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:999px;padding:1px 9px}
+.hint{font-size:13px;color:var(--muted);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.top .shop{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.top h1{font-size:26px;font-weight:900;line-height:1.3}
+.top p{font-size:14px;margin:0}
+.top .dl{font-weight:700}
+.band{border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;margin:0}
+.band.test{background:var(--warn-bg);color:var(--warn-ink)}
+.band.closed{background:var(--surface);border:2px solid var(--err);color:var(--err)}
+details.rules{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px}
+details.rules summary{font-weight:700;cursor:pointer}
+details.rules p{margin:8px 0 0;white-space:pre-line}
+
+.field{display:flex;flex-direction:column;gap:4px}
+.field label,.field .lab{font-size:14px;font-weight:700}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:11px 12px;min-height:46px}
+.field textarea{min-height:92px;resize:vertical}
+.err{color:var(--err);font-size:13px;font-weight:700;margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:46px;padding:6px 4px;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+.brushbar{position:sticky;top:0;z-index:5;background:var(--surface);padding:8px 0;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.brushes{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.brush{position:relative;border:2px solid transparent;border-radius:10px;min-height:48px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;background:var(--bg);opacity:.62}
+.brush b{font-size:15px;font-weight:900}
+.brush small{font-size:10px;font-weight:500;white-space:nowrap}
+.brush[aria-pressed="true"]{opacity:1;border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset}
+.brush[aria-pressed="true"]::after{content:"✓";position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:12px;font-weight:900;line-height:18px;text-align:center}
+.b-all{background:var(--accent);color:var(--on-accent)}
+.b-day{background:var(--day-bg);color:var(--day-ink)}
+.b-eve{background:var(--eve-bg);color:var(--eve-ink)}
+.b-night{background:var(--night-bg);color:var(--night-ink)}
+.b-late{background:var(--late-bg);color:var(--late-ink)}
+.b-mix{background:var(--mix-bg);color:var(--mix-ink)}
+.b-erase{background:var(--bg);color:var(--ink);border:2px dashed var(--line)}
+.brushrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.brushrow select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 8px;min-height:40px}
+.now{font-size:13px;margin:0}
+.now strong{font-weight:900}
+.wd{display:flex;flex-direction:column;gap:8px;background:var(--bg);border-radius:10px;padding:10px}
+.wd .title{font-size:14px;font-weight:700;margin:0}
+.wdchips{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wdchips button{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-height:40px;font-weight:700}
+.wdchips button:first-child{color:var(--sun)}
+.wdchips button:last-child{color:var(--sat)}
+.wdchips button[aria-pressed="true"],.wdchips button[aria-pressed="true"]:first-child,.wdchips button[aria-pressed="true"]:last-child{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn{border:1px solid var(--ink);background:var(--surface);border-radius:10px;min-height:44px;padding:8px 14px;font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:17px;min-height:54px}
+.btn.quiet{border-color:var(--line);font-size:13px;min-height:38px;padding:4px 12px}
+.calhead,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calhead span{text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+.calhead span:first-child{color:var(--sun)}
+.calhead span:last-child{color:var(--sat)}
+.day{position:relative;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;min-height:60px;padding:17px 1px 5px;display:flex;align-items:center;justify-content:center}
+.day .num{position:absolute;top:3px;left:5px;font-size:12px;font-weight:700;line-height:1}
+.day.sun .num,.day.hol .num{color:var(--sun)}
+.day.sat .num{color:var(--sat)}
+.day .code{font-size:15px;font-weight:900;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.day .code.md{font-size:12px}
+.day .code.sm{font-size:10px;font-weight:700}
+.day .st{position:absolute;top:2px;right:3px;font-size:10px;font-weight:700;line-height:1.3;background:var(--surface);color:var(--ink);border-radius:5px;padding:0 3px}
+.day.on{border-color:transparent}
+.day.b-all{background:var(--accent);color:var(--on-accent)}
+.day.b-day{background:var(--day-bg);color:var(--day-ink)}
+.day.b-eve{background:var(--eve-bg);color:var(--eve-ink)}
+.day.b-night{background:var(--night-bg);color:var(--night-ink)}
+.day.b-late{background:var(--late-bg);color:var(--late-ink)}
+.day.b-mix{background:var(--mix-bg);color:var(--mix-ink)}
+.day.on .num{color:inherit}
+.day.off .code{color:var(--line);font-weight:500;font-size:13px}
+.blank{min-height:60px}
+.calfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.count{font-size:15px;font-weight:700;margin:0}
+.count b{font-size:22px;font-weight:900}
+
+.sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sum li{display:grid;grid-template-columns:7.6em 1fr;gap:2px 8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sum li b{font-weight:900}
+.sum li .s{grid-column:2;color:var(--muted);font-size:13px}
+.empty{font-size:14px;color:var(--muted);margin:0}
+.result{border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--ok-bg);color:var(--ok-ink)}
+.result h3{font-size:18px;font-weight:900}
+.result p{margin:0;font-size:14px}
+.boot{max-width:540px;margin:0 auto;padding:20px 16px;display:flex;flex-direction:column;gap:12px}
+.boot .shop{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.band.load{background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.band.fail{background:var(--surface);border:2px solid var(--err);color:var(--err)}
+</style>
+</head>
+<body>
+<div class="boot" id="boot">
+  <div class="shop">麺屋武虎</div>
+  <p class="band load" id="boot-msg" role="status">読み込んでいます…</p>
+  <button type="button" class="btn" id="boot-retry" hidden>もう一度読み込む</button>
+  <noscript><p class="band closed">このページは、JavaScriptを入にすると使えます。</p></noscript>
+</div>
+<main id="app" hidden>
+
+<header class="top">
+  <div class="shop">麺屋武虎</div>
+  <h1 id="title">シフト希望</h1>
+  <p class="dl" id="deadline" hidden></p>
+  <p>出られる日だけ入れてください。入れていない日は「出勤不可」になります。</p>
+  <p class="band test" id="band-test" hidden>テスト中です。送った内容は、テスト用の表に入ります（本番の回答には入りません）。</p>
+  <p class="band closed" id="band-closed" hidden>今は受け付けていません。</p>
+</header>
+
+<details class="rules">
+  <summary>シフトの提出・変更のルール（はじめての方は読んでください）</summary>
+  <p id="rules-text">提出したシフトは、勤務できる日として出した日程です。シフトが決まったあとは、原則として、決まった日程での勤務をお願いします。</p>
+</details>
+
+<section class="card" aria-labelledby="h-who">
+  <h2 id="h-who"><span class="step">1</span>あなたのこと</h2>
+  <div class="field">
+    <label for="f-name">フルネーム</label>
+    <input id="f-name" type="text" autocomplete="name" maxlength="60" placeholder="例：武虎 太郎">
+    <p class="err" id="e-name" role="alert"></p>
+  </div>
+  <div class="field">
+    <label for="f-mail">メールアドレス</label>
+    <input id="f-mail" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="例：name@example.com">
+    <p class="err" id="e-mail" role="alert"></p>
+  </div>
+  <div class="field">
+    <span class="lab" id="l-base">出られる店舗（基本）</span>
+    <div class="seg" id="seg-base" role="group" aria-labelledby="l-base">
+      <button type="button" data-base="both" aria-pressed="true">両店舗</button>
+      <button type="button" data-base="awase" aria-pressed="false">泡瀬店のみ</button>
+      <button type="button" data-base="yonabaru" aria-pressed="false">与那原店のみ</button>
+    </div>
+    <p class="hint">日によって店舗がちがうときは、下の「入れる店舗」で変えられます。</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-days">
+  <h2 id="h-days"><span class="step">2</span>出られる日</h2>
+  <p class="hint">① 出られる時間帯を選ぶ（いくつでも）　→　② カレンダーの日にちを押す。もう一度押すと消えます。</p>
+
+  <div class="brushbar">
+    <div class="brushes" id="brushes" role="group" aria-label="入れる時間帯"></div>
+    <div class="brushrow">
+      <label for="f-bstore">入れる店舗</label>
+      <select id="f-bstore">
+        <option value="base">基本どおり</option>
+        <option value="both">両店舗</option>
+        <option value="awase">泡瀬店のみ</option>
+        <option value="yonabaru">与那原店のみ</option>
+      </select>
+    </div>
+    <p class="now" id="now" aria-live="polite"></p>
+  </div>
+
+  <div class="wd">
+    <p class="title">毎週同じ曜日の方は、ここからまとめて</p>
+    <div class="wdchips" id="wdchips" role="group" aria-label="曜日"></div>
+    <button type="button" class="btn" id="btn-wd">選んだ曜日すべてに入れる</button>
+  </div>
+
+  <div>
+    <div class="calhead" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+    <div class="cal" id="cal" style="margin-top:4px"></div>
+  </div>
+  <p class="hint" id="cal-note"></p>
+  <div class="calfoot">
+    <p class="count">出られる日 <b id="cnt">0</b> 日 <span style="font-weight:500;color:var(--muted)" id="cnt-all"></span></p>
+    <button type="button" class="btn quiet" id="btn-clear">全部消す</button>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-note">
+  <h2 id="h-note"><span class="step">3</span>備考</h2>
+  <div class="field">
+    <label for="f-note">伝えたいこと（書かなくても送れます）</label>
+    <textarea id="f-note" maxlength="1000" placeholder="例：週3日くらい入りたい／できるだけ多めに入りたい"></textarea>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-send">
+  <h2 id="h-send"><span class="step">4</span>確かめて送る</h2>
+  <ul class="sum" id="sum"></ul>
+  <p class="empty" id="sum-empty" hidden>まだ1日も入っていません。このまま送ると、全部の日が「出勤不可」になります。</p>
+  <button type="button" class="btn primary" id="btn-send">この内容で送る</button>
+  <p class="err" id="e-send" role="alert"></p>
+  <div class="result" id="result" hidden tabindex="-1">
+    <h3 id="r-title">送信しました</h3>
+    <p id="r-head"></p>
+    <p>出し直すときは、もう一度入れて送ってください。新しいほうを使います。</p>
+  </div>
+</section>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>
