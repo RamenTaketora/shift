@@ -70,14 +70,38 @@ function start(CFG){
   // 見出し
   $('title').textContent=YEAR+'年'+MONTH+'月のシフト希望';
   document.title='麺屋武虎 シフト希望（'+YEAR+'年'+MONTH+'月）';
-  if(CFG.deadline){$('deadline').textContent='締切：'+CFG.deadline; $('deadline').hidden=false;}
+  if(CFG.deadline){['deadline','deadline2'].forEach(function(id){
+    var p=$(id); p.textContent='';
+    var k=document.createElement('span'); k.className='k'; k.textContent='提出の締切';
+    var v=document.createElement('span'); v.className='v'; v.textContent=CFG.deadline+' まで';
+    p.appendChild(k); p.appendChild(v); p.hidden=false;
+  });}
   if(CFG.mode!=='本番') $('band-test').hidden=false;
   if(CFG.open===false||CFG.keyOk===false){$('band-closed').hidden=false; $('btn-send').disabled=true;}
   if(CFG.keyOk===false) $('band-closed').textContent='このリンクからは送れません。Discordの募集のリンクから開き直してください。';
-  if(CFG.rules) $('rules-text').textContent=CFG.rules;
+  if(CFG.rules){
+    // 「【NG…】」の見出しから、次の空行（または次の【】）までを、赤い太字にする
+    var rt=$('rules-text'); rt.textContent=''; var ng=false;
+    String(CFG.rules).split('\n').forEach(function(line,i,arr){
+      var s=line.trim();
+      if(/^【/.test(s)) ng=/NG|ＮＧ|禁止/.test(s);
+      else if(!s) ng=false;
+      var node;
+      if(ng&&s){node=document.createElement('strong'); node.className='ng'; node.textContent=line;}
+      else node=document.createTextNode(line);
+      rt.appendChild(node);
+      if(i<arr.length-1) rt.appendChild(document.createTextNode('\n'));
+    });
+  }
   $('cnt-all').textContent='／'+DAYS+'日';
   var hk=Object.keys(HOL).map(Number).sort(function(a,b){return a-b;});
-  $('cal-note').textContent=(hk.length?'祝日：'+hk.map(function(d){return d+'日（'+HOL[d]+'）';}).join('・')+'。':'')+'右上の小さな字は、基本とちがう店舗（泡＝泡瀬店のみ、与＝与那原店のみ、両＝両店舗）。';
+  (function(){
+    var box=$('cal-note'); box.textContent='';
+    function block(title,rows){var dl=document.createElement('dl'); var dt=document.createElement('dt'); dt.textContent=title; dl.appendChild(dt);
+      rows.forEach(function(r){var dd=document.createElement('dd'); if(r[0]){var b=document.createElement('b'); b.textContent=r[0]; dd.appendChild(b);} dd.appendChild(document.createTextNode(r[1])); dl.appendChild(dd);});
+      box.appendChild(dl);}
+    block('日にちの右上の小さな字（基本とちがう店舗のとき）',[['泡','＝ 泡瀬店のみ'],['与','＝ 与那原店のみ'],['両','＝ 両店舗']]);
+  })();
 
   // 時間帯（いくつでも選べる）
   var brushes=$('brushes');
