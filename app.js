@@ -48,7 +48,7 @@ function start(CFG){
     {code:'ALL',show:'全',short:'全',label:'全時間帯',time:'いつでも',band:'all'},
     {code:'A',show:'A',label:'A',time:'10〜19時',band:'day'},
     {code:'A#',show:'A#',label:'A#',time:'11〜15時',band:'day'},
-    {code:'10-15',show:'10-15',short:'10-15',label:'10-15時',time:'与那原',full:'10〜15時・与那原店のみ',band:'day'},
+    {code:'10-15',show:'10-15',short:'10-15',label:'10-15時',time:'10〜15時',full:'10〜15時',band:'day'},
     {code:'B',show:'B',label:'B',time:'15〜24時',band:'eve'},
     {code:'B#',show:'B#',label:'B#',time:'15〜19時',band:'eve'},
     {code:'C',show:'C',label:'C',time:'19〜4時',band:'night'},
