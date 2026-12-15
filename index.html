@@ -41,10 +41,9 @@ button:disabled{opacity:.55;cursor:default}
 .top .shop{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.08em}
 .top h1{font-size:26px;font-weight:900;line-height:1.3}
 .top p{font-size:14px;margin:0}
-.top .dl,.dl2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0;background:#b3261e;color:#fff;border-radius:12px;padding:10px 14px;font-weight:900;line-height:1.3}
-.top .dl .k,.dl2 .k{font-size:14px}
-.top .dl .v,.dl2 .v{font-size:24px}
-.dl2 .v{font-size:19px}
+.top .dl{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0;background:#b3261e;color:#fff;border-radius:12px;padding:10px 14px;font-weight:900;line-height:1.3}
+.top .dl .k{font-size:14px}
+.top .dl .v{font-size:24px}
 .band{border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;margin:0}
 .band.test{background:var(--warn-bg);color:var(--warn-ink)}
 .band.closed{background:var(--surface);border:2px solid var(--err);color:var(--err)}
@@ -234,7 +233,6 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
   <h2 id="h-send"><span class="step">4</span>確かめて送る</h2>
   <ul class="sum" id="sum"></ul>
   <p class="empty" id="sum-empty" hidden>まだ1日も入っていません。このまま送ると、全部の日が「出勤不可」になります。</p>
-  <p class="dl2" id="deadline2" hidden></p>
   <button type="button" class="btn primary" id="btn-send">この内容で送る</button>
   <p class="err" id="e-send" role="alert"></p>
   <div class="result" id="result" hidden tabindex="-1">

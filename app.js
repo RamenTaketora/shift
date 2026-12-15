@@ -70,7 +70,7 @@ function start(CFG){
   // 見出し
   $('title').textContent=YEAR+'年'+MONTH+'月のシフト希望';
   document.title='麺屋武虎 シフト希望（'+YEAR+'年'+MONTH+'月）';
-  if(CFG.deadline){['deadline','deadline2'].forEach(function(id){
+  if(CFG.deadline){['deadline'].forEach(function(id){
     var p=$(id); p.textContent='';
     var k=document.createElement('span'); k.className='k'; k.textContent='提出の締切';
     var v=document.createElement('span'); v.className='v'; v.textContent=CFG.deadline+' まで';
