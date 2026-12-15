@@ -6,6 +6,7 @@
 var API='https://script.google.com/macros/s/AKfycbynH1ktZEIvqPZaOXfI1zh62NhMLqaxNJd6_DnHVggEkJ5UuG7NaUyQAsv16qJcUrWmEg/exec';
 var KEY=(function(){var m=(location.hash||'').match(/[#&]k=([A-Za-z0-9_-]{1,64})/); return m?m[1]:'';})();
 var $=function(id){return document.getElementById(id);};
+var K_NAME='taketora.shift.name', K_MAIL='taketora.shift.mail';
 
 /* API を呼ぶ。失敗のうち、利用者に見せてよい文は err.shown=true にする */
 function api(method,data){
@@ -47,7 +48,7 @@ function start(CFG){
     {code:'ALL',show:'全',short:'全',label:'全時間帯',time:'いつでも',band:'all'},
     {code:'A',show:'A',label:'A',time:'10〜19時',band:'day'},
     {code:'A#',show:'A#',label:'A#',time:'11〜15時',band:'day'},
-    {code:'10-15',show:'10-15',short:'10-15',label:'10-15時',time:'与那原のみ',full:'10〜15時・与那原店のみ',band:'day'},
+    {code:'10-15',show:'10-15',short:'10-15',label:'10-15時',time:'与那原',full:'10〜15時・与那原店のみ',band:'day'},
     {code:'B',show:'B',label:'B',time:'15〜24時',band:'eve'},
     {code:'B#',show:'B#',label:'B#',time:'15〜19時',band:'eve'},
     {code:'C',show:'C',label:'C',time:'19〜4時',band:'night'},
@@ -58,7 +59,7 @@ function start(CFG){
   var BY={}; SHIFTS.forEach(function(s){BY[s.code]=s;});
   var STORES={both:'両店舗',awase:'泡瀬店のみ',yonabaru:'与那原店のみ'};
   var MARK={both:'両',awase:'泡',yonabaru:'与'};
-  var state={base:'both',brush:['A'],erase:false,bstore:'base',days:{},wd:{},sending:false};
+  var state={base:'both',brush:[],erase:false,bstore:'base',days:{},wd:{},sending:false};
   function wdOf(d){return new Date(YEAR,MONTH-1,d).getDay();}
   function effStore(e){return e.store==='base'?state.base:e.store;}
   function sorted(a){return ORDER.filter(function(c){return a.indexOf(c)>=0;});}
@@ -86,14 +87,14 @@ function start(CFG){
     b.appendChild(t); b.appendChild(sm);
     b.setAttribute('aria-label',s.label+'（'+(s.full||s.time)+'）');
     b.addEventListener('click',function(){
-      if(s.code==='ERASE'){state.erase=true;}
+      if(s.code==='ERASE'){state.erase=!state.erase;}
       else{
         if(state.erase){state.erase=false; state.brush=[s.code];}
-        else if(s.code==='ALL'){state.brush=['ALL'];}
+        else if(s.code==='ALL'){state.brush=(state.brush.length===1&&state.brush[0]==='ALL')?[]:['ALL'];}
         else{
           var cur=state.brush.filter(function(c){return c!=='ALL';});
           var i=cur.indexOf(s.code);
-          if(i>=0){ if(cur.length>1) cur.splice(i,1); } else cur.push(s.code);
+          if(i>=0) cur.splice(i,1); else cur.push(s.code);
           state.brush=sorted(cur);
         }
       }
@@ -106,9 +107,10 @@ function start(CFG){
       var on=state.erase?(b.dataset.code==='ERASE'):(state.brush.indexOf(b.dataset.code)>=0);
       b.setAttribute('aria-pressed',on?'true':'false');
     });
-    var now=$('now'); now.textContent='';
+    var now=$('now'); now.textContent=''; now.className='now';
     var st=document.createElement('strong');
     if(state.erase){st.textContent='消す（出勤不可に戻す）';}
+    else if(!state.brush.length){now.className='now none'; st.textContent='まだ選んでいません（上から時間帯を選んでください）';}
     else{
       var store=state.bstore==='base'?STORES[state.base]+'（基本）':STORES[state.bstore];
       st.textContent=names(state.brush)+'　'+store;
@@ -131,12 +133,21 @@ function start(CFG){
     b.addEventListener('click',function(){state.wd[i]=!state.wd[i]; b.setAttribute('aria-pressed',state.wd[i]?'true':'false');});
     wdchips.appendChild(b);});
   $('btn-wd').addEventListener('click',function(){
+    if(!ready()) return;
     var any=false; for(var d=1;d<=DAYS;d++){ if(state.wd[wdOf(d)]){any=true; put(d,true);} }
     if(any){touched(); renderCal(); renderSum();}
   });
 
+  function ready(){
+    if(state.erase||state.brush.length) return true;
+    var now=$('now'); now.className='now warn'; now.textContent='先に、上の時間帯を選んでください（A・B・C など）。';
+    brushes.classList.remove('nudge'); void brushes.offsetWidth; brushes.classList.add('nudge');
+    if(brushes.getBoundingClientRect().top<0||brushes.getBoundingClientRect().bottom>window.innerHeight) brushes.scrollIntoView({block:'start'});
+    return false;
+  }
   function put(d,bulk){
     if(state.erase){delete state.days[d]; return;}
+    if(!state.brush.length) return;
     var cur=state.days[d];
     if(!bulk && cur && same(cur.shifts,state.brush) && cur.store===state.bstore){delete state.days[d]; return;}
     state.days[d]={shifts:state.brush.slice(),store:state.bstore};
@@ -165,7 +176,7 @@ function start(CFG){
         label+=names(list)+' '+STORES[es];
       } else {cls+=' off'; code.textContent='–'; label+='出勤不可';}
       b.className=cls; b.appendChild(code); b.setAttribute('aria-label',label);
-      b.addEventListener('click',function(){put(d,false); touched(); renderCal(); renderSum();
+      b.addEventListener('click',function(){if(!ready()) return; put(d,false); touched(); renderCal(); renderSum();
         var again=cal.querySelector('[data-d="'+d+'"]'); if(again) again.focus({preventScroll:true});});
       cal.appendChild(b);
     })(d);}
@@ -200,6 +211,7 @@ function start(CFG){
     setSending(true);
     api('POST',payload).then(function(res){
       setSending(false);
+      try{localStorage.setItem(K_NAME,name); localStorage.setItem(K_MAIL,mail);}catch(e){}
       $('r-title').textContent=(res.mode==='本番')?'送信しました':'テストとして受け取りました';
       $('r-head').textContent=name+' さん｜'+YEAR+'年'+MONTH+'月｜出られる日 '+res.days+'日'+(res.at?'｜受付 '+res.at:'');
       var r=$('result'); r.hidden=false; r.focus({preventScroll:true}); r.scrollIntoView({behavior:'smooth',block:'center'});
@@ -210,6 +222,16 @@ function start(CFG){
   });
   $('f-name').addEventListener('input',function(){$('e-name').textContent='';});
   $('f-mail').addEventListener('input',function(){$('e-mail').textContent='';});
+
+  // 名前とメールを、この端末に覚える（本人の端末の中だけ。送り先には送らない）
+  try{
+    var sn=localStorage.getItem(K_NAME)||'', sm=localStorage.getItem(K_MAIL)||'';
+    if(sn||sm){$('f-name').value=sn.slice(0,60); $('f-mail').value=sm.slice(0,120); $('remembered').hidden=false; $('remember-note').hidden=true;}
+  }catch(e){}
+  $('btn-forget').addEventListener('click',function(){
+    try{localStorage.removeItem(K_NAME); localStorage.removeItem(K_MAIL);}catch(e){}
+    $('f-name').value=''; $('f-mail').value=''; $('remembered').hidden=true; $('remember-note').hidden=false; $('f-name').focus();
+  });
 
   renderBrush(); renderCal(); renderSum();
 }

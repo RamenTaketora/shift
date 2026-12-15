@@ -55,10 +55,10 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 
 .brushbar{position:sticky;top:0;z-index:5;background:var(--surface);padding:8px 0;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
 .brushes{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-.brush{position:relative;border:2px solid transparent;border-radius:10px;min-height:48px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;background:var(--bg);opacity:.62}
-.brush b{font-size:15px;font-weight:900}
-.brush small{font-size:10px;font-weight:500;white-space:nowrap}
-.brush[aria-pressed="true"]{opacity:1;border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset}
+.brush{position:relative;border:2px solid transparent;border-radius:10px;min-height:48px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;background:var(--bg)}
+.brush b{font-size:16px;font-weight:900}
+.brush small{font-size:11px;font-weight:700;white-space:nowrap}
+.brush[aria-pressed="true"]{background:var(--ink);color:var(--surface);border:2px solid var(--ink)}
 .brush[aria-pressed="true"]::after{content:"✓";position:absolute;top:-7px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:12px;font-weight:900;line-height:18px;text-align:center}
 .b-all{background:var(--accent);color:var(--on-accent)}
 .b-day{background:var(--day-bg);color:var(--day-ink)}
@@ -67,9 +67,17 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 .b-late{background:var(--late-bg);color:var(--late-ink)}
 .b-mix{background:var(--mix-bg);color:var(--mix-ink)}
 .b-erase{background:var(--bg);color:var(--ink);border:2px dashed var(--line)}
+.brush.b-all{background:var(--surface);color:var(--accent);border-color:var(--accent)}
+.brush.b-all[aria-pressed="true"],.brush.b-erase[aria-pressed="true"]{background:var(--ink);color:var(--surface);border:2px solid var(--ink)}
 .brushrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
 .brushrow select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 8px;min-height:40px}
-.now{font-size:13px;margin:0}
+.now{font-size:14px;margin:0}
+.now.none strong{color:var(--muted)}
+.now.warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:8px 10px;font-weight:700}
+.brushes.nudge{animation:nudge .5s}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.brushrow.out{padding-top:2px}
+.linkbtn{border:0;background:none;padding:0 2px;color:var(--accent);font-weight:700;text-decoration:underline;min-height:32px}
 .now strong{font-weight:900}
 .wd{display:flex;flex-direction:column;gap:8px;background:var(--bg);border-radius:10px;padding:10px}
 .wd .title{font-size:14px;font-weight:700;margin:0}
@@ -155,6 +163,8 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
     <label for="f-mail">メールアドレス</label>
     <input id="f-mail" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="例：name@example.com">
     <p class="err" id="e-mail" role="alert"></p>
+    <p class="hint" id="remember-note">送ると、名前とメールをこのスマホに覚えます（次から自動で入ります）。</p>
+    <p class="hint" id="remembered" hidden>前にこのスマホで送った名前とメールを入れました。ちがうときは打ち直してください。<button type="button" class="linkbtn" id="btn-forget">覚えた内容を消す</button></p>
   </div>
   <div class="field">
     <span class="lab" id="l-base">出られる店舗（基本）</span>
@@ -169,20 +179,20 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 
 <section class="card" aria-labelledby="h-days">
   <h2 id="h-days"><span class="step">2</span>出られる日</h2>
-  <p class="hint">① 出られる時間帯を選ぶ（いくつでも）　→　② カレンダーの日にちを押す。もう一度押すと消えます。</p>
+  <p class="hint">① 出られる時間帯を押して選ぶ（いくつでも選べます。もう一度押すと外れます）　→　② カレンダーの日にちを押す。</p>
 
   <div class="brushbar">
     <div class="brushes" id="brushes" role="group" aria-label="入れる時間帯"></div>
-    <div class="brushrow">
-      <label for="f-bstore">入れる店舗</label>
-      <select id="f-bstore">
-        <option value="base">基本どおり</option>
-        <option value="both">両店舗</option>
-        <option value="awase">泡瀬店のみ</option>
-        <option value="yonabaru">与那原店のみ</option>
-      </select>
-    </div>
     <p class="now" id="now" aria-live="polite"></p>
+  </div>
+  <div class="brushrow out">
+    <label for="f-bstore">入れる店舗</label>
+    <select id="f-bstore">
+      <option value="base">基本どおり</option>
+      <option value="both">両店舗</option>
+      <option value="awase">泡瀬店のみ</option>
+      <option value="yonabaru">与那原店のみ</option>
+    </select>
   </div>
 
   <div class="wd">
@@ -219,6 +229,7 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
   <div class="result" id="result" hidden tabindex="-1">
     <h3 id="r-title">送信しました</h3>
     <p id="r-head"></p>
+    <p>この画面を写真（スクリーンショット）にとっておくと安心です。</p>
     <p>出し直すときは、もう一度入れて送ってください。新しいほうを使います。</p>
   </div>
 </section>
