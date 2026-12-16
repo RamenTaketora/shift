@@ -177,7 +177,7 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
     <p class="hint" id="remember-note">送ると、名前とメールをこのスマホに覚えます（次から自動で入ります）。</p>
     <p class="hint" id="remembered" hidden>前にこのスマホで送った名前とメールを入れました。ちがうときは打ち直してください。<button type="button" class="linkbtn" id="btn-forget">覚えた内容を消す</button></p>
   </div>
-  <div class="field">
+  <div class="field" id="field-base">
     <span class="lab" id="l-base">出られる店舗（基本）</span>
     <div class="seg" id="seg-base" role="group" aria-labelledby="l-base">
       <button type="button" data-base="both" aria-pressed="true">両店舗</button>
@@ -190,14 +190,14 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 
 <section class="card" aria-labelledby="h-days">
   <h2 id="h-days"><span class="step">2</span>出られる日</h2>
-  <p class="hint">① 出られる時間帯を押して選ぶ（いくつでも選べます。もう一度押すと外れます）　→　② カレンダーの日にちを押す。</p>
-  <p class="hint">ストック運搬の方は、「運搬」を押して、出られる日にちを選んでください（時間は問いません）。</p>
+  <p class="hint" id="hint-normal">① 出られる時間帯を押して選ぶ（いくつでも選べます。もう一度押すと外れます）　→　② カレンダーの日にちを押す。</p>
+  <p class="hint" id="hint-haul" hidden>ストック運搬に出られる日にちを、カレンダーで押してください（時間は問いません）。もう一度押すと消えます。</p>
 
   <div class="brushbar">
     <div class="brushes" id="brushes" role="group" aria-label="入れる時間帯"></div>
     <p class="now" id="now" aria-live="polite"></p>
   </div>
-  <div class="brushrow out">
+  <div class="brushrow out" id="row-bstore">
     <label for="f-bstore">入れる店舗</label>
     <select id="f-bstore">
       <option value="base">基本どおり</option>

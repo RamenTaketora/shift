@@ -6,6 +6,8 @@
 var API='https://script.google.com/macros/s/AKfycbynH1ktZEIvqPZaOXfI1zh62NhMLqaxNJd6_DnHVggEkJ5UuG7NaUyQAsv16qJcUrWmEg/exec';
 var KEY=(function(){var m=(location.hash||'').match(/[#&]k=([A-Za-z0-9_-]{1,64})/); return m?m[1]:'';})();
 var $=function(id){return document.getElementById(id);};
+// 運搬の人だけに送る専用のリンク（末尾が #unpan）のときだけ、「運搬」のボタンを出す
+var HAUL=/(^#|&)unpan(&|$)/.test(location.hash||'');
 var K_NAME='taketora.shift.name', K_MAIL='taketora.shift.mail';
 
 /* API を呼ぶ。失敗のうち、利用者に見せてよい文は err.shown=true にする */
@@ -59,7 +61,7 @@ function start(CFG){
   var BY={}; SHIFTS.forEach(function(s){BY[s.code]=s;});
   var STORES={both:'両店舗',awase:'泡瀬店のみ',yonabaru:'与那原店のみ'};
   var MARK={both:'両',awase:'泡',yonabaru:'与'};
-  var state={base:'both',brush:[],erase:false,bstore:'base',days:{},wd:{},sending:false};
+  var state={base:'both',brush:HAUL?['UNPAN']:[],erase:false,bstore:'base',days:{},wd:{},sending:false};
   function wdOf(d){return new Date(YEAR,MONTH-1,d).getDay();}
   function effStore(e){return e.store==='base'?state.base:e.store;}
   function sorted(a){return ORDER.filter(function(c){return a.indexOf(c)>=0;});}
@@ -68,7 +70,8 @@ function start(CFG){
   function bandOf(a){var b=BY[a[0]].band; for(var i=1;i<a.length;i++){if(BY[a[i]].band!==b) return 'mix';} return b;}
 
   // 見出し
-  $('title').textContent=YEAR+'年'+MONTH+'月のシフト希望';
+  $('title').textContent=YEAR+'年'+MONTH+'月のシフト希望'+(HAUL?'（ストック運搬）':'');
+  if(HAUL){['field-base','row-bstore','hint-normal','cal-note'].forEach(function(id){$(id).hidden=true;}); $('hint-haul').hidden=false;}
   document.title='麺屋武虎 シフト希望（'+YEAR+'年'+MONTH+'月）';
   if(CFG.deadline){['deadline'].forEach(function(id){
     var p=$(id); p.textContent='';
@@ -105,7 +108,7 @@ function start(CFG){
 
   // 時間帯（いくつでも選べる）
   var brushes=$('brushes');
-  SHIFTS.concat([{code:'ERASE',label:'消す',time:'出勤不可',band:'erase'}]).forEach(function(s){
+  SHIFTS.filter(function(s){return HAUL?s.code==='UNPAN':s.code!=='UNPAN';}).concat([{code:'ERASE',label:'消す',time:'出勤不可',band:'erase'}]).forEach(function(s){
     var b=document.createElement('button'); b.type='button'; b.className='brush b-'+s.band; b.dataset.code=s.code;
     var t=document.createElement('b'); t.textContent=s.short||s.label; var sm=document.createElement('small'); sm.textContent=s.time;
     b.appendChild(t); b.appendChild(sm);
@@ -138,10 +141,10 @@ function start(CFG){
     var now=$('now'); now.textContent=''; now.className='now';
     var st=document.createElement('strong');
     if(state.erase){st.textContent='消す（出勤不可に戻す）';}
-    else if(!state.brush.length){now.className='now none'; st.textContent='まだ選んでいません（上から時間帯を選んでください）';}
+    else if(!state.brush.length){now.className='now none'; st.textContent=HAUL?'まだ選んでいません（上の「運搬」を押してください）':'まだ選んでいません（上から時間帯を選んでください）';}
     else{
       var store=state.bstore==='base'?STORES[state.base]+'（基本）':STORES[state.bstore];
-      st.textContent=names(state.brush)+'　'+store;
+      st.textContent=HAUL?'運搬（時間は問いません）':names(state.brush)+'　'+store;
     }
     now.appendChild(document.createTextNode('いま入れるもの：')); now.appendChild(st);
     $('f-bstore').disabled=state.erase;
@@ -168,7 +171,7 @@ function start(CFG){
 
   function ready(){
     if(state.erase||state.brush.length) return true;
-    var now=$('now'); now.className='now warn'; now.textContent='先に、上の時間帯を選んでください（A・B・C など）。';
+    var now=$('now'); now.className='now warn'; now.textContent=HAUL?'先に、上の「運搬」を押してください。':'先に、上の時間帯を選んでください（A・B・C など）。';
     brushes.classList.remove('nudge'); void brushes.offsetWidth; brushes.classList.add('nudge');
     if(brushes.getBoundingClientRect().top<0||brushes.getBoundingClientRect().bottom>window.innerHeight) brushes.scrollIntoView({block:'start'});
     return false;
@@ -200,8 +203,8 @@ function start(CFG){
         var text=list.map(function(c){return BY[c].show;}).join(' ');
         cls+=' on b-'+bandOf(list); code.textContent=text;
         if(list.length>=3||text.length>6) code.className='code sm'; else if(text.length>2) code.className='code md';
-        var es=effStore(e); if(es!==state.base){var st=document.createElement('span'); st.className='st'; st.textContent=MARK[es]; b.appendChild(st);}
-        label+=names(list)+' '+STORES[es];
+        var es=effStore(e); if(!HAUL&&es!==state.base){var st=document.createElement('span'); st.className='st'; st.textContent=MARK[es]; b.appendChild(st);}
+        label+=names(list)+(HAUL?'':' '+STORES[es]);
       } else {cls+=' off'; code.textContent='–'; label+='出勤不可';}
       b.className=cls; b.appendChild(code); b.setAttribute('aria-label',label);
       b.addEventListener('click',function(){if(!ready()) return; put(d,false); touched(); renderCal(); renderSum();
@@ -222,7 +225,7 @@ function start(CFG){
       var a=document.createElement('span'); a.textContent=MONTH+'月'+d+'日（'+WD[wdOf(d)]+'）';
       var b=document.createElement('b'); b.textContent=names(list);
       var c=document.createElement('span'); c.className='s';
-      c.textContent=(list.length===1?(BY[list[0]].full||BY[list[0]].time)+'・':'')+STORES[effStore(e)];
+      c.textContent=HAUL?'時間は問いません':(list.length===1?(BY[list[0]].full||BY[list[0]].time)+'・':'')+STORES[effStore(e)];
       li.appendChild(a); li.appendChild(b); li.appendChild(c); ul.appendChild(li);});
   }
 
