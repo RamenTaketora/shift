@@ -7,7 +7,9 @@ var API='https://script.google.com/macros/s/AKfycbynH1ktZEIvqPZaOXfI1zh62NhMLqax
 var KEY=(function(){var m=(location.hash||'').match(/[#&]k=([A-Za-z0-9_-]{1,64})/); return m?m[1]:'';})();
 var $=function(id){return document.getElementById(id);};
 // 運搬の人だけに送る専用のリンク（末尾が #unpan）のときだけ、「運搬」のボタンを出す
-var HAUL=/(^#|&)unpan(&|$)/.test(location.hash||'');
+// 末尾が #unpan-now のときは、運搬の「追加の月」（例：今月の残り）を入れるページになる
+var EXTRA=/(^#|&)unpan-now(&|$)/.test(location.hash||'');
+var HAUL=EXTRA||/(^#|&)unpan(&|$)/.test(location.hash||'');
 var K_NAME='taketora.shift.name', K_MAIL='taketora.shift.mail';
 
 /* API を呼ぶ。失敗のうち、利用者に見せてよい文は err.shown=true にする */
@@ -42,9 +44,13 @@ function boot(){
 $('boot-retry').addEventListener('click',boot);
 
 function start(CFG){
-  var YEAR=CFG.year, MONTH=CFG.month;
+  var EX=(EXTRA&&CFG.extra&&CFG.extra.year&&CFG.extra.month)?CFG.extra:null;
+  var YEAR=EX?EX.year:CFG.year, MONTH=EX?EX.month:CFG.month;
   var DAYS=new Date(YEAR,MONTH,0).getDate();
-  var HOL=CFG.holidays||{};
+  var HOL=EX?{}:(CFG.holidays||{});
+  var DEADLINE=EX?(EX.deadline||''):CFG.deadline;
+  // 追加の月が今月のとき、きょうより前の日は押せない
+  var TODAY=(function(){var n=new Date(); return (EX&&n.getFullYear()===YEAR&&n.getMonth()+1===MONTH)?n.getDate():1;})();
   var WD=['日','月','火','水','木','金','土'];
   var SHIFTS=[
     {code:'ALL',show:'全',short:'全',label:'全時間帯',time:'いつでも',band:'all'},
@@ -73,14 +79,16 @@ function start(CFG){
   $('title').textContent=YEAR+'年'+MONTH+'月のシフト希望'+(HAUL?'（ストック運搬）':'');
   if(HAUL){['field-base','row-bstore','hint-normal','cal-note'].forEach(function(id){$(id).hidden=true;}); $('hint-haul').hidden=false;}
   document.title='麺屋武虎 シフト希望（'+YEAR+'年'+MONTH+'月）';
-  if(CFG.deadline){['deadline'].forEach(function(id){
+  if(DEADLINE){['deadline'].forEach(function(id){
     var p=$(id); p.textContent='';
     var k=document.createElement('span'); k.className='k'; k.textContent='提出の締切';
-    var v=document.createElement('span'); v.className='v'; v.textContent=CFG.deadline+' まで';
+    var v=document.createElement('span'); v.className='v'; v.textContent=DEADLINE+' まで';
     p.appendChild(k); p.appendChild(v); p.hidden=false;
   });}
   if(CFG.mode!=='本番') $('band-test').hidden=false;
-  if(CFG.open===false||CFG.keyOk===false){$('band-closed').hidden=false; $('btn-send').disabled=true;}
+  var NOEXTRA=EXTRA&&!EX;
+  if(CFG.open===false||CFG.keyOk===false||NOEXTRA){$('band-closed').hidden=false; $('btn-send').disabled=true;}
+  if(NOEXTRA) $('band-closed').textContent='このリンクは、今は使えません。';
   if(CFG.keyOk===false) $('band-closed').textContent='このリンクからは送れません。Discordの募集のリンクから開き直してください。';
   if(CFG.rules){
     // 「【NG…】」の見出しから、次の空行（または次の【】）までを、赤い太字にする
@@ -165,7 +173,7 @@ function start(CFG){
     wdchips.appendChild(b);});
   $('btn-wd').addEventListener('click',function(){
     if(!ready()) return;
-    var any=false; for(var d=1;d<=DAYS;d++){ if(state.wd[wdOf(d)]){any=true; put(d,true);} }
+    var any=false; for(var d=TODAY;d<=DAYS;d++){ if(state.wd[wdOf(d)]){any=true; put(d,true);} }
     if(any){touched(); renderCal(); renderSum();}
   });
 
@@ -206,6 +214,7 @@ function start(CFG){
         var es=effStore(e); if(!HAUL&&es!==state.base){var st=document.createElement('span'); st.className='st'; st.textContent=MARK[es]; b.appendChild(st);}
         label+=names(list)+(HAUL?'':' '+STORES[es]);
       } else {cls+=' off'; code.textContent='–'; label+='出勤不可';}
+      if(d<TODAY){cls+=' past'; b.disabled=true; label+='（過ぎた日）';}
       b.className=cls; b.appendChild(code); b.setAttribute('aria-label',label);
       b.addEventListener('click',function(){if(!ready()) return; put(d,false); touched(); renderCal(); renderSum();
         var again=cal.querySelector('[data-d="'+d+'"]'); if(again) again.focus({preventScroll:true});});
@@ -230,7 +239,7 @@ function start(CFG){
   }
 
   // 送る
-  function setSending(on){state.sending=on; var b=$('btn-send'); b.disabled=on||CFG.open===false||CFG.keyOk===false; b.textContent=on?'送っています…':'この内容で送る';}
+  function setSending(on){state.sending=on; var b=$('btn-send'); b.disabled=on||CFG.open===false||CFG.keyOk===false||NOEXTRA; b.textContent=on?'送っています…':'この内容で送る';}
   $('btn-send').addEventListener('click',function(){
     if(state.sending) return;
     var name=$('f-name').value.trim(), mail=$('f-mail').value.trim();
@@ -239,6 +248,7 @@ function start(CFG){
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){$('e-mail').textContent='メールアドレスを確かめてください。'; $('e-send').textContent='メールアドレスが正しく入っていません。上の「1 あなたのこと」を確かめてください。'; $('f-mail').focus(); return;}
     var days={}; Object.keys(state.days).forEach(function(d){var e=state.days[d]; days[d]={shifts:sorted(e.shifts),store:effStore(e)};});
     var payload={name:name,mail:mail,note:$('f-note').value,base:state.base,days:days,key:KEY};
+    if(EX) payload.target='extra';
     setSending(true);
     api('POST',payload).then(function(res){
       setSending(false);
