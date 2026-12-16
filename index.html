@@ -87,7 +87,6 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
 .brushes.nudge{animation:nudge .5s}
 @keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .brushrow.out{padding-top:2px}
-.opt{font-weight:400;font-size:.85em;opacity:.8;margin-left:.3em}
 .linkbtn{border:0;background:none;padding:0 2px;color:var(--accent);font-weight:700;text-decoration:underline;min-height:32px}
 .now strong{font-weight:900}
 .wd{display:flex;flex-direction:column;gap:8px;background:var(--bg);border-radius:10px;padding:10px}
@@ -172,11 +171,11 @@ details.rules p{margin:8px 0 0;white-space:pre-line}
     <p class="err" id="e-name" role="alert"></p>
   </div>
   <div class="field">
-    <label for="f-mail">メールアドレス<span class="opt">（入れなくても送れます）</span></label>
+    <label for="f-mail">メールアドレス</label>
     <input id="f-mail" type="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="例：name@example.com">
     <p class="err" id="e-mail" role="alert"></p>
-    <p class="hint" id="remember-note">送ると、名前（とメール）をこのスマホに覚えます（次から自動で入ります）。</p>
-    <p class="hint" id="remembered" hidden>前にこのスマホで送った名前（とメール）を入れました。ちがうときは打ち直してください。<button type="button" class="linkbtn" id="btn-forget">覚えた内容を消す</button></p>
+    <p class="hint" id="remember-note">送ると、名前とメールをこのスマホに覚えます（次から自動で入ります）。</p>
+    <p class="hint" id="remembered" hidden>前にこのスマホで送った名前とメールを入れました。ちがうときは打ち直してください。<button type="button" class="linkbtn" id="btn-forget">覚えた内容を消す</button></p>
   </div>
   <div class="field" id="field-base">
     <span class="lab" id="l-base">出られる店舗（基本）</span>
