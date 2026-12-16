@@ -236,13 +236,13 @@ function start(CFG){
     var name=$('f-name').value.trim(), mail=$('f-mail').value.trim();
     $('e-name').textContent=''; $('e-mail').textContent=''; $('e-send').textContent='';
     if(!name){$('e-name').textContent='フルネームを入れてください。'; $('e-send').textContent='フルネームが入っていません。上の「1 あなたのこと」に入れてください。'; $('f-name').focus(); return;}
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){$('e-mail').textContent='メールアドレスを確かめてください。'; $('e-send').textContent='メールアドレスが正しく入っていません。上の「1 あなたのこと」を確かめてください。'; $('f-mail').focus(); return;}
+    if(mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){$('e-mail').textContent='メールアドレスを確かめてください（入れないときは、空にしてください）。'; $('e-send').textContent='メールアドレスが正しく入っていません。上の「1 あなたのこと」を確かめてください（空でも送れます）。'; $('f-mail').focus(); return;}
     var days={}; Object.keys(state.days).forEach(function(d){var e=state.days[d]; days[d]={shifts:sorted(e.shifts),store:effStore(e)};});
     var payload={name:name,mail:mail,note:$('f-note').value,base:state.base,days:days,key:KEY};
     setSending(true);
     api('POST',payload).then(function(res){
       setSending(false);
-      try{localStorage.setItem(K_NAME,name); localStorage.setItem(K_MAIL,mail);}catch(e){}
+      try{localStorage.setItem(K_NAME,name); if(mail){localStorage.setItem(K_MAIL,mail);}else{localStorage.removeItem(K_MAIL);}}catch(e){}
       $('r-title').textContent=(res.mode==='本番')?'送信しました':'テストとして受け取りました';
       $('r-head').textContent=name+' さん｜'+YEAR+'年'+MONTH+'月｜出られる日 '+res.days+'日'+(res.at?'｜受付 '+res.at:'');
       var r=$('result'); r.hidden=false; r.focus({preventScroll:true}); r.scrollIntoView({behavior:'smooth',block:'center'});
